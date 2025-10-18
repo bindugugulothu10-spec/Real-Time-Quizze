@@ -1,42 +1,42 @@
 const express = require('express');
 const mongoose = require('mongoose');
-const cors = require('cors');
 const dotenv = require('dotenv');
+const cors = require('cors');
 
-// Load environment variables
+const teacherRoutes = require('./routes/teacherRoutes');
+const studentRoutes = require('./routes/studentRoutes');
+const authRoutes = require('./routes/authRoutes'); // Corrected from forgotPasswordRoute
+
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 5000;
-
-// Middleware
-app.use(cors()); // Allow frontend requests (adjust origins in production)
-app.use(express.json()); // Parse JSON bodies
+app.use(cors({ origin: 'http://localhost:3000' }));
+app.use(express.json());
 
 // MongoDB Connection
-mongoose.connect(process.env.MONGO_URI, {
-  useNewUrlParser: true,
-  useUnifiedTopology: true,
-})
-  .then(() => console.log('✅ MongoDB connected successfully'))
-  .catch(err => console.error('❌ MongoDB connection error:', err));
+const mongoURI = process.env.MONGODB_URI;
+if (!mongoURI) {
+  console.error('❌ MongoDB URI is not defined in .env');
+  process.exit(1);
+}
 
-// Routes
-app.use('/api/teacher', require('./Routes/teacherAuth.js'));
-app.use('/api/student', require('./Routes/studentAuth.js'));
+mongoose.connect(mongoURI, { useNewUrlParser: true, useUnifiedTopology: true })
+  .then(() => console.log('✅ MongoDB connected'))
+  .catch(err => {
+    console.error('❌ MongoDB connection error:', err);
+    process.exit(1);
+  });
 
-// Basic route for testing
-app.get('/', (req, res) => {
-  res.send('School App Backend is running!');
-});
+// Route Mounting
+app.use('/api/teachers', teacherRoutes);
+app.use('/api/students', studentRoutes);
+app.use('/api/auth', authRoutes); // Updated to /api/auth to match authRoutes.js endpoints
 
-// Error handling middleware
+// Global Error Handler
 app.use((err, req, res, next) => {
-  console.error(err.stack);
+  console.error('Server error:', err.stack);
   res.status(500).json({ message: 'Something went wrong!' });
 });
 
-// Start server
-app.listen(PORT, () => {
-  console.log(`🚀 Server running on port ${PORT}`);
-});
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));

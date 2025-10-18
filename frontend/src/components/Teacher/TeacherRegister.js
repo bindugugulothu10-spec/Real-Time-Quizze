@@ -1,84 +1,109 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import "./TeacherRegister.css";
+import axios from "axios";
+import './TeacherRegister.css';
 
-function TeacherRegister() {
-  const [name, setName] = useState("");
+const TeacherRegister = () => {
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
   const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [otp, setOtp] = useState("");
+  const [isOtpSent, setIsOtpSent] = useState(false);
+
   const navigate = useNavigate();
 
-  const handleRegister = async (e) => {
+  const isValidName = (name) => /^[A-Za-z]{2,}$/.test(name);
+  const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const isValidPhone = (phone) => /^[6-9]\d{9}$/.test(phone);
+  const isValidPassword = (pwd) => /^(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{8,}$/.test(pwd);
+
+  const handleSendOtp = async (e) => {
     e.preventDefault();
-    setLoading(true);
-    setError("");
+    if (!isValidName(firstName)) return alert("First name must be at least 2 letters.");
+    if (!isValidName(lastName)) return alert("Last name must be at least 2 letters.");
+    if (!isValidEmail(email)) return alert("Invalid email address.");
+    if (!isValidPhone(phoneNumber)) return alert("Enter a valid 10-digit phone number.");
 
     try {
-      const response = await fetch("http://localhost:5000/api/teacher/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Registration failed");
+      const response = await axios.post("http://localhost:5000/api/teachers/send-otp", { email });
+      if (response.data.success) {
+        alert(response.data.message);
+        setIsOtpSent(true);
+      } else {
+        alert(response.data.message);
       }
+    } catch (error) {
+      console.error("Error sending OTP:", error.response?.data || error.message);
+      alert("Failed to send OTP. Try again.");
+    }
+  };
 
-      // Store token and user info
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("user", JSON.stringify(data.user));
+  const handleVerifyOtp = async (e) => {
+    e.preventDefault();
+    if (!otp) return alert("Enter the OTP.");
 
-      navigate("/teacher/dashboard");  // Redirect to dashboard on success
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
+    try {
+      const response = await axios.post("http://localhost:5000/api/teachers/verify-otp", { email, otp });
+      if (response.data.success) {
+        alert("OTP verified! Creating account...");
+        handleSignup();
+      } else {
+        alert(response.data.message);
+      }
+    } catch (error) {
+      console.error("OTP verification failed:", error.response?.data || error.message);
+      alert("Invalid OTP. Try again.");
+    }
+  };
+
+  const handleSignup = async () => {
+    if (!password || !confirmPassword) return alert("Please enter password and confirm it.");
+    if (!isValidPassword(password)) return alert("Password must be 8+ chars, 1 uppercase, 1 number & 1 special char.");
+    if (password !== confirmPassword) return alert("Passwords do not match.");
+
+    try {
+      const response = await axios.post("http://localhost:5000/api/teachers/signup", { firstName, lastName, email, phoneNumber, password });
+      if (response.status === 200) {
+        alert("Account created successfully!");
+        navigate("/teacher/login"); // Redirect to login after signup
+      }
+    } catch (error) {
+      console.error("Signup error:", error.response?.data || error.message);
+      alert(`Signup failed. Try again. Error: ${error.response?.data?.message || error.message}`);
     }
   };
 
   return (
     <div className="auth-container">
-      <div className="auth-form-wrapper">
-        <h2 className="auth-title">Teacher Register</h2>
-        {error && <p className="error-message">{error}</p>}
-        <form onSubmit={handleRegister} className="auth-form">
-          <input 
-            className="auth-input" 
-            placeholder="Name" 
-            value={name}
-            onChange={(e) => setName(e.target.value)} 
-            required
-          />
-          <input 
-            type="email" 
-            className="auth-input" 
-            placeholder="Email" 
-            value={email}
-            onChange={(e) => setEmail(e.target.value)} 
-            required
-          />
-          <input 
-            type="password" 
-            className="auth-input" 
-            placeholder="Password" 
-            value={password}
-            onChange={(e) => setPassword(e.target.value)} 
-            required
-          />
-          <button type="submit" className="auth-button" disabled={loading}>
-            {loading ? "Registering..." : "Register"}
-          </button>
+      <div className="form-card">
+        <form onSubmit={isOtpSent ? handleVerifyOtp : handleSendOtp}>
+          <h2>Teacher Registration</h2>
+          {!isOtpSent ? (
+            <>
+              <div className="name-fields">
+                <input type="text" placeholder="First Name" value={firstName} onChange={(e) => setFirstName(e.target.value)} required />
+                <input type="text" placeholder="Last Name" value={lastName} onChange={(e) => setLastName(e.target.value)} required />
+              </div>
+              <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              <input type="text" placeholder="Phone Number" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} required />
+              <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+              <input type="password" placeholder="Confirm Password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />
+              <button type="submit" className="btn">Send OTP</button>
+            </>
+          ) : (
+            <>
+              <input type="text" placeholder="Enter OTP" value={otp} onChange={(e) => setOtp(e.target.value)} required />
+              <button type="submit" className="btn">Verify OTP</button>
+            </>
+          )}
         </form>
-        <p className="auth-link">
-          Already have an account? <a href="/teacher/login">Login here</a>
-        </p>
+        <p>Already have an account? <span onClick={() => navigate('/teacher/login')} className="toggle-link">Login</span></p>
       </div>
     </div>
   );
-}
+};
 
 export default TeacherRegister;

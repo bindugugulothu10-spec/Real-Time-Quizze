@@ -1,76 +1,46 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import "./TeacherLogin.css";
+import axios from "axios";
+import './TeacherLogin.css';
 
-function TeacherLogin() {
-  const [email, setEmail] = useState("");
+const TeacherLogin = () => {
+  const [emailOrPhone, setEmailOrPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+
   const navigate = useNavigate();
 
   const handleLogin = async (e) => {
     e.preventDefault();
-    setLoading(true);
-    setError("");
+    if (!emailOrPhone) return alert("Enter your email or phone.");
+    if (!password) return alert("Enter your password.");
 
     try {
-      const response = await fetch("http://localhost:5000/api/teacher/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Login failed");
+      const response = await axios.post("http://localhost:5000/api/teachers/login", { emailOrPhone, password });
+      if (response.data.token) {
+        localStorage.setItem("token", response.data.token);
+        alert("Login successful!");
+        navigate("/teacher/dashboard");
       }
-
-      // Store token and user info
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("user", JSON.stringify(data.user));
-
-      navigate("/teacher/dashboard");
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
+    } catch (error) {
+      console.error("Login error:", error.response?.data || error.message);
+      alert("Invalid credentials. Try again.");
     }
   };
 
   return (
     <div className="auth-container">
-      <div className="auth-form-wrapper">
-        <h2 className="auth-title">Teacher Login</h2>
-        {error && <p className="error-message">{error}</p>}
-        <form onSubmit={handleLogin} className="auth-form">
-          <input 
-            type="email" 
-            className="auth-input" 
-            placeholder="Email" 
-            value={email}
-            onChange={(e) => setEmail(e.target.value)} 
-            required
-          />
-          <input 
-            type="password" 
-            className="auth-input" 
-            placeholder="Password" 
-            value={password}
-            onChange={(e) => setPassword(e.target.value)} 
-            required
-          />
-          <button type="submit" className="auth-button" disabled={loading}>
-            {loading ? "Logging in..." : "Login"}
-          </button>
+      <div className="form-card">
+        <form onSubmit={handleLogin}>
+          <h2>Teacher Login</h2>
+          <input type="text" placeholder="Email or Phone" value={emailOrPhone} onChange={(e) => setEmailOrPhone(e.target.value)} required />
+          <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <button type="submit" className="btn">Login</button>
+          <p><a href="/forgot-password">Forgot Password?</a></p>
         </form>
-        <p className="auth-link">
-          Don't have an account? <a href="/teacher/register">Register here</a>
-        </p>
+        <p>Don’t have an account? <span onClick={() => navigate('/teacher/register')} className="toggle-link">Register</span></p>
       </div>
     </div>
   );
-}
+};
 
 export default TeacherLogin;
