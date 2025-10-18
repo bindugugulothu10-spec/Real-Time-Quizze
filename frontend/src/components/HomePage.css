@@ -1,34 +1,24 @@
 .home-container {
-  text-align: center;
-  padding: 50px;
-}
-
-.home-boxes {
   display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  gap: 40px;
-  margin-top: 50px;
+  height: 100vh;
+  background-color: #f0f2f5;
 }
-
-.home-box {
-  width: 250px;
-  height: 200px;
-  border-radius: 12px;
-  padding: 20px;
-  cursor: pointer;
+.options {
+  display: flex;
+  gap: 20px;
+}
+.btn {
+  padding: 10px 20px;
+  font-size: 16px;
+  background-color: #007bff;
   color: white;
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
 }
-
-.home-box.teacher {
-  background: linear-gradient(135deg, #4a90e2, #005bea);
-}
-
-.home-box.student {
-  background: linear-gradient(135deg, #28a745, #218838);
-}
-
-.home-box:hover {
-  transform: scale(1.05);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+.btn:hover {
+  background-color: #0056b3;
 }

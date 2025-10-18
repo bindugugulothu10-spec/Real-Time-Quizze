@@ -1,44 +1,46 @@
-// StudentLogin.jsx
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import "./StudentLogin.css"; // Import the shared CSS file
+import axios from "axios";
+import './StudentLogin.css';
 
-function StudentLogin() {
-  const [email, setEmail] = useState("");
+const StudentLogin = () => {
+  const [emailOrPhone, setEmailOrPhone] = useState("");
   const [password, setPassword] = useState("");
+
   const navigate = useNavigate();
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-    // TODO: connect with backend API
-    navigate("/student/dashboard"); // Assuming a dashboard route after login
+    if (!emailOrPhone) return alert("Enter your email or phone.");
+    if (!password) return alert("Enter your password.");
+
+    try {
+      const response = await axios.post("http://localhost:5000/api/students/login", { emailOrPhone, password });
+      if (response.data.token) {
+        localStorage.setItem("token", response.data.token);
+        alert("Login successful!");
+        navigate("/student/dashboard");
+      }
+    } catch (error) {
+      console.error("Login error:", error.response?.data || error.message);
+      alert("Invalid credentials or account not approved. Try again.");
+    }
   };
 
   return (
     <div className="auth-container">
-      <div className="auth-form-wrapper">
-        <h2 className="auth-title">Student Login</h2>
-        <form onSubmit={handleLogin} className="auth-form">
-          <input 
-            type="email" 
-            className="auth-input" 
-            placeholder="Email" 
-            onChange={(e) => setEmail(e.target.value)} 
-          />
-          <input 
-            type="password" 
-            className="auth-input" 
-            placeholder="Password" 
-            onChange={(e) => setPassword(e.target.value)} 
-          />
-          <button type="submit" className="auth-button">Login</button>
+      <div className="form-card">
+        <form onSubmit={handleLogin}>
+          <h2>Student Login</h2>
+          <input type="text" placeholder="Email or Phone" value={emailOrPhone} onChange={(e) => setEmailOrPhone(e.target.value)} required />
+          <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <button type="submit" className="btn">Login</button>
+          <p><a href="/forgot-password">Forgot Password?</a></p>
         </form>
-        <p className="auth-link">
-          Don't have an account? <a href="/student/register">Register here</a>
-        </p>
+        <p>Don’t have an account? <span onClick={() => navigate('/student/register')} className="toggle-link">Register</span></p>
       </div>
     </div>
   );
-}
+};
 
 export default StudentLogin;
